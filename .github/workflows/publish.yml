@@ -1,0 +1,39 @@
+name: Publish privacy policy
+on:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - .github/workflows/publish.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Fetch the approved HTML at this revision
+        run: |
+          mkdir public
+          curl --fail --silent --show-error --location --retry 4 \
+            --header 'Accept: application/vnd.github.raw+json' \
+            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/contents/index.html?ref=${GITHUB_SHA}" \
+            --output public/index.html
+      - name: Upload the static page
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: public
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
